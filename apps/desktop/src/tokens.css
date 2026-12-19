@@ -1,0 +1,54 @@
+/* Hallmark Console shared tokens (light + dark parity) */
+:root {
+  color-scheme: dark light;
+  --color-paper: oklch(17% 0.008 250);
+  --color-paper-2: oklch(21% 0.009 250);
+  --color-paper-3: oklch(13.5% 0.007 250);
+  --color-ink: oklch(95% 0.005 250);
+  --color-ink-2: oklch(83% 0.008 250);
+  --color-muted: oklch(71% 0.01 250);
+  --color-rule: oklch(31% 0.01 250);
+  --color-rule-2: oklch(42% 0.012 250);
+  --color-accent: oklch(82% 0.15 80);
+  --color-accent-ink: oklch(18% 0.04 75);
+  --color-accent-soft: oklch(29% 0.05 80);
+  --color-focus: oklch(82% 0.15 80);
+  --color-cool: oklch(77% 0.12 245);
+  --color-cool-soft: oklch(29% 0.05 245);
+  --color-ok: oklch(76% 0.15 150);
+  --color-ok-soft: oklch(24.5% 0.03 150);
+  --color-bad: oklch(70% 0.17 25);
+  --color-bad-soft: oklch(24.5% 0.035 25);
+
+  --font-display: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-display);
+  --font-outlier: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+
+  --radius-card: 10px;
+  --radius-pill: 6px;
+  --radius-chip: 4px;
+  --rule-hair: 1px;
+  --dur-short: 180ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-mode="light"] {
+  --color-paper: oklch(98% 0.006 85);
+  --color-paper-2: oklch(95% 0.007 85);
+  --color-paper-3: oklch(92% 0.008 85);
+  --color-ink: oklch(19% 0.010 60);
+  --color-ink-2: oklch(30% 0.010 60);
+  --color-muted: oklch(46% 0.010 60);
+  --color-rule: oklch(84% 0.009 75);
+  --color-rule-2: oklch(72% 0.010 75);
+  --color-accent: oklch(54% 0.14 70);
+  --color-accent-ink: oklch(98% 0.005 85);
+  --color-accent-soft: oklch(92% 0.04 75);
+  --color-focus: oklch(54% 0.14 70);
+  --color-cool: oklch(52% 0.14 250);
+  --color-cool-soft: oklch(92% 0.035 250);
+  --color-ok: oklch(45% 0.14 150);
+  --color-ok-soft: oklch(92% 0.04 150);
+  --color-bad: oklch(50% 0.18 25);
+  --color-bad-soft: oklch(92% 0.04 25);
+}

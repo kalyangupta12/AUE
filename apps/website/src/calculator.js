@@ -1,4 +1,4 @@
-// Interactive GB (decimal) vs GiB (binary) storage planner matching crates/storage/src/lib.rs.
+// Interactive GB (decimal) vs GiB (binary) storage planner + theme toggle + copy + live GitHub stats.
 const GIB = 1024 ** 3;
 const GB = 1000 ** 3;
 
@@ -6,51 +6,36 @@ function fmtGiB(bytes) {
   return `${(bytes / GIB).toFixed(2)} GiB`;
 }
 
-function fmtGB(bytes) {
-  return `${(bytes / GB).toFixed(2)} GB`;
-}
-
 function updateCalculator() {
   const compressedGiB = Math.max(0, Number(document.getElementById("in-compressed").value) || 0);
   const extractedGiB = Math.max(0, Number(document.getElementById("in-extracted").value) || 0);
   const freeGB = Math.max(0, Number(document.getElementById("in-free-gb").value) || 0);
   const largestEntryGiB = Math.max(0, Number(document.getElementById("in-largest-entry").value) || 0);
-  const reserveGiB = Math.max(0, Number(document.getElementById("in-reserve").value) || 0);
 
   const compressed = compressedGiB * GIB;
   const extracted = extractedGiB * GIB;
   const free = freeGB * GB;
   const largest = largestEntryGiB * GIB;
-  const reserve = reserveGiB * GIB;
+  const reserve = 0.5 * GIB;
   const overhead = Math.max(16 * 1024 * 1024, extracted / 1000);
 
   const conventionalPeak = compressed + extracted + overhead + reserve;
   const directPeak = extracted + largest + overhead + reserve;
   const avoided = Math.max(0, conventionalPeak - directPeak);
-  const shortfallConv = Math.max(0, conventionalPeak - free);
   const shortfallDirect = Math.max(0, directPeak - free);
 
-  document.getElementById("out-free").textContent = `${fmtGiB(free)} (${fmtGB(free)})`;
-  document.getElementById("out-conv").textContent = `${fmtGiB(conventionalPeak)} (${fmtGB(conventionalPeak)})`;
-  document.getElementById("out-direct").textContent = `${fmtGiB(directPeak)} (${fmtGB(directPeak)})`;
+  document.getElementById("out-conv").textContent = fmtGiB(conventionalPeak);
+  document.getElementById("out-direct").textContent = fmtGiB(directPeak);
+  document.getElementById("out-free").textContent = `${fmtGiB(free)} (${freeGB.toFixed(0)} GB)`;
   document.getElementById("out-avoided").textContent = fmtGiB(avoided);
 
-  const convChip = document.getElementById("chip-conv");
-  if (shortfallConv === 0) {
-    convChip.className = "chip chip--ok";
-    convChip.textContent = "Fits";
-  } else {
-    convChip.className = "chip chip--bad";
-    convChip.textContent = `Short by ${fmtGiB(shortfallConv)}`;
-  }
-
-  const directChip = document.getElementById("chip-direct");
+  const chip = document.getElementById("chip-fit");
   if (shortfallDirect === 0) {
-    directChip.className = "chip chip--ok";
-    directChip.textContent = "Fits";
+    chip.className = "chip chip--ok";
+    chip.textContent = "Fits in Mode A";
   } else {
-    directChip.className = "chip chip--bad";
-    directChip.textContent = `Short by ${fmtGiB(shortfallDirect)}`;
+    chip.className = "chip chip--bad";
+    chip.textContent = `Short by ${fmtGiB(shortfallDirect)}`;
   }
 
   const maxBar = Math.max(conventionalPeak, directPeak, free, 1);
@@ -67,9 +52,9 @@ function initThemeToggle() {
     root.dataset.mode = saved;
   }
   const syncLabel = () => {
-    const mode = root.dataset.mode || "dark";
-    btn.textContent = mode === "dark" ? "Light theme" : "Dark theme";
-    btn.setAttribute("aria-pressed", mode === "light" ? "true" : "false");
+    const isLight = root.dataset.mode === "light";
+    btn.setAttribute("aria-label", isLight ? "Switch to dark theme" : "Switch to light theme");
+    btn.textContent = isLight ? "Dark" : "Light";
   };
   syncLabel();
   btn.addEventListener("click", () => {
@@ -80,10 +65,56 @@ function initThemeToggle() {
   });
 }
 
+function initCopyButtons() {
+  document.querySelectorAll("[data-copy]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const value = btn.getAttribute("data-copy") || "";
+      const original = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(value);
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = original; }, 1600);
+      } catch {
+        btn.textContent = "Copy manually";
+        setTimeout(() => { btn.textContent = original; }, 1600);
+      }
+    });
+  });
+}
+
+async function fetchPublicStats() {
+  const starsEl = document.getElementById("stat-stars");
+  const relEl = document.getElementById("stat-downloads");
+  const verEl = document.getElementById("stat-version");
+  try {
+    const repoRes = await fetch("https://api.github.com/repos/kalyangupta12/AUE");
+    if (repoRes.ok) {
+      const repo = await repoRes.json();
+      starsEl.textContent = String(repo.stargazers_count ?? 0);
+    }
+    const relRes = await fetch("https://api.github.com/repos/kalyangupta12/AUE/releases");
+    if (relRes.ok) {
+      const releases = await relRes.json();
+      if (Array.isArray(releases) && releases.length > 0) {
+        const total = releases.reduce(
+          (sum, r) => sum + (r.assets || []).reduce((s, a) => s + (a.download_count || 0), 0),
+          0
+        );
+        relEl.textContent = String(total);
+        verEl.textContent = releases[0].tag_name || "v0.1.0-alpha.0";
+      }
+    }
+  } catch {
+    // Keep honest pre-release labels when repo is private or offline.
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initThemeToggle();
-  for (const id of ["in-compressed", "in-extracted", "in-free-gb", "in-largest-entry", "in-reserve"]) {
+  initCopyButtons();
+  for (const id of ["in-compressed", "in-extracted", "in-free-gb", "in-largest-entry"]) {
     document.getElementById(id)?.addEventListener("input", updateCalculator);
   }
   updateCalculator();
+  fetchPublicStats();
 });

@@ -4,6 +4,13 @@ All notable changes to AUE are documented here. Format follows Keep a Changelog;
 
 ## [Unreleased]
 
+### Added (Desktop App, Website Illustrations, Release Binary & npm Wrapper — 2026-12-19)
+- Rebuilt `apps/website` with 3 custom Swiss editorial illustrations matching Hallmark Console palette (`hero-air-unzip.jpg`, `disk-space-comparison.jpg`, `range-extraction.jpg`), tighter copy, Download/GitHub/npm buttons, live GitHub stats hook, GB/GiB interactive storage calculator, and Kalyan Gupta / DLP developer section (`sloplint`: `0 FAIL, 2 WARN`).
+- Built `apps/desktop` (React + TypeScript + Vite) + loopback native engine bridge (`apps/desktop/server/bridge.mjs`) wired directly to `target/release/aue.exe` with Downloads/Queue/History/Settings/Help views, New Download preflight modal, Replace Expired URL modal, and light/dark themes.
+- Built `packages/npm-cli` (`@kalyangupta12/aue`, verified available on npm; `aue` and `aue-cli` are taken) — dry-run pack verified (`1.7 kB`), executes local release binary cleanly.
+- Compiled optimized release binary `target/release/aue.exe` (`15.4 MB`, `SHA256=8E08D49A4EC5DA2FD2BBE00EE928D143FB189EC95511F02F05BD198BB86FE200`).
+- Added MIT `LICENSE`.
+
 ### Added (Milestone 1 + 2 Vertical Slice — 2026-12-19)
 - Implemented 6-crate Rust workspace: `aue-security`, `aue-archive` (ZIP/ZIP64 + Stored 0, Deflate 8, Zstandard 93 + synthetic fixture builder), `aue-network` (strict 206 range probe aborting 200 OK, Content-Range/identity verification, cross-origin redirect downgrade guard), `aue-storage` (GB/GiB planning, job-owned staging, atomic commit, safe cleanup), `aue-core` (17-state machine, SQLite v1 schema, single-owner `.aue.lock`, rolling EMA metrics/ETA tracker, Mode A engine), and `aue-cli` (`inspect`, `extract`, `replace-url`, `list`, `status`, `doctor`, `make-fixture`).
 - Added deterministic HTTP Range mock server (`tests/mock-server/server.mjs`), CI workflow (`.github/workflows/ci.yml`), and verified test report (`docs/test-report.md`).

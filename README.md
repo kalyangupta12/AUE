@@ -8,9 +8,32 @@ AUE is an open-source, local-first archive download and extraction manager. Usin
 
 ## Project Status
 
-**Milestone 0 complete (2026-12-19)** — architecture, security threat model, SQLite schema, state machine, compatibility matrix, Hallmark `DESIGN.md` (`Console` theme), naming/registry checks, competitor license review, and monorepo scaffold.
+**Active pre-release (`v0.1.0-alpha.0`, 2026-12-19):**
+- **Native Rust engine & CLI (`aue.exe`):** Compiles cleanly with **0 warnings** (`target/release/aue.exe`, `SHA256: 8E08D49A4EC5DA2FD2BBE00EE928D143FB189EC95511F02F05BD198BB86FE200`). Passed **17/17** unit/regression tests and live mock-server ZIP64/Stored/Deflate/ZSTD 93 E2E verification.
+- **Desktop app (`apps/desktop`):** Working React + TypeScript + Vite desktop shell connected to the real `aue.exe` binary through a local loopback bridge (`127.0.0.1:47821`).
+- **Website (`apps/website`):** Rebuilt Hallmark Console site with 3 custom illustrations, Download/GitHub/npm buttons, interactive GB/GiB calculator, live stats hook (private/pre-release fallback), and developer info (`sloplint`: `0 FAIL`).
+- **npm wrapper (`packages/npm-cli`):** `@kalyangupta12/aue` (verified available; `aue` and `aue-cli` are taken on npm). Ready to publish once repo visibility is public and GitHub Releases ships platform binaries.
 
-**Current build blocker:** This development host does not yet have Rust (`rustc`/`cargo`/`rustup`) or 64-bit MSVC Build Tools installed. See [docs/environment-audit.md](docs/environment-audit.md) for verified host facts and disk space constraints.
+See [docs/test-report.md](docs/test-report.md) for measured test evidence and open items (71 GiB scale test, native Tauri MSI/EXE packaging, Mode B/C, OS keyring wiring).
+
+## Quick Start
+
+```powershell
+# 1. Build optimized native engine
+cargo build --release --bin aue
+
+# 2. Run CLI directly
+.\target\release\aue.exe doctor
+.\target\release\aue.exe inspect "https://example.com/archive.zip" --output .\out
+.\target\release\aue.exe extract "https://example.com/archive.zip" --output .\out
+
+# 3. Launch Desktop App (UI + local native engine bridge)
+node .\apps\desktop\server\bridge.mjs
+pnpm --filter @aue/desktop dev
+
+# 4. Preview Website locally
+python -m http.server 4173 --bind 127.0.0.1 --directory .\apps\website
+```
 
 ## Key Documents
 - [DESIGN.md](DESIGN.md) — Hallmark Console design system (dark/light/system parity, typography, tokens, states)
