@@ -1,0 +1,15 @@
+[package]
+name = "aue-network"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aue-security = { path = "../security" }
+bytes = "1"
+reqwest.workspace = true
+tokio.workspace = true
+futures-util.workspace = true
+url.workspace = true
+thiserror.workspace = true
+serde.workspace = true

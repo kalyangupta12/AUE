@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Unzip Without Downloading the Whole ZIP | AUE</title>
+  <meta name="description" content="Extract large ZIP and ZIP64 archives directly from a URL to your PC, without saving the entire compressed file. Supports Stored, Deflate, and Zstandard method 93." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Host+Grotesk:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/styles.css" />
+  <script>
+    try {
+      const m = localStorage.getItem("aue-mode");
+      if (m === "light" || m === "dark") document.documentElement.dataset.mode = m;
+    } catch {}
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap site-header__inner">
+      <a class="brand" href="#top">
+        <span>AUE</span>
+        <span class="brand__sub">Airborne Unpacking Engine</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#how-it-works">How it works</a>
+        <a href="#calculator">Storage calculator</a>
+        <a href="#cli">CLI</a>
+        <a href="#compatibility">Compatibility</a>
+        <button id="theme-toggle" class="btn btn--ghost" type="button" aria-pressed="false">Light theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero__grid">
+        <div>
+          <h1>Unzip in the air. Not on your drive.</h1>
+          <p class="lede">
+            Download and extract large game archives, movie archives, research datasets, and ZIP64 files directly to your PC without saving the complete compressed archive locally.
+          </p>
+          <div class="actions">
+            <a class="btn btn--primary" href="#cli">Try CLI (Alpha)</a>
+            <a class="btn" href="#calculator">Calculate space saved</a>
+            <a class="btn btn--ghost" href="#compatibility">Format matrix</a>
+          </div>
+          <p class="footnote">
+            Archive data is still transferred over your network; extraction occurs locally in bounded buffers. Final files and small operational overhead still occupy disk. Server and archive compatibility determine supported modes.
+          </p>
+        </div>
+
+        <div class="panel" aria-label="Disk peak comparison for motivating 71.26 GiB archive">
+          <div class="panel__head">
+            <span>Motivating real archive comparison</span>
+            <span class="chip chip--cool">HTTP Range Mode A</span>
+          </div>
+          <div class="panel__body">
+            <div class="pipe">
+              <div class="pipe__row">
+                <span>Traditional download, then extract</span>
+                <span class="measured" style="color: var(--color-bad)">144.17 GiB peak</span>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-seg bar-seg--bad" style="width: 100%"></div>
+              </div>
+            </div>
+            <div class="pipe">
+              <div class="pipe__row">
+                <span>AUE Mode A direct extraction</span>
+                <span class="measured" style="color: var(--color-ok)">~74.91 GiB peak</span>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-seg bar-seg--ok" style="width: 52%"></div>
+              </div>
+            </div>
+            <div class="pipe">
+              <div class="pipe__row">
+                <span>Available space (105 GB decimal)</span>
+                <span class="measured" style="color: var(--color-cool)">97.79 GiB free</span>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-seg bar-seg--cool" style="width: 67.8%"></div>
+              </div>
+            </div>
+            <p class="footnote" style="margin-bottom: 0">
+              Based on the documented motivating case: <span class="measured">71.26 GiB</span> compressed, <span class="measured">72.91 GiB</span> extracted, assuming <span class="measured">2.00 GiB</span> largest single active entry plus overhead.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how-it-works">
+      <div class="wrap">
+        <div class="section__head">
+          <h2>Your ZIP is 71 GB. Your files are 75 GB. Why store both?</h2>
+          <p>Two pipelines side by side. AUE uses standard HTTP Range requests rather than a custom transport protocol.</p>
+        </div>
+        <div class="seamed-grid seamed-grid--2">
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem">
+              <h3>Double disk footprint</h3>
+              <span class="chip chip--bad">Traditional</span>
+            </div>
+            <p style="color: var(--color-muted); margin-bottom: 0">
+              Download entire ZIP to disk, store compressed archive alongside extracted files, verify manually, then delete the ZIP. Fails on drives with enough room for the final files but not both copies.
+            </p>
+          </div>
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem">
+              <h3>Receive chunks, decode, verify, commit</h3>
+              <span class="chip chip--ok">AUE Mode A</span>
+            </div>
+            <p style="color: var(--color-muted); margin-bottom: 0">
+              Probes exact <span class="measured">206 Partial Content</span> support, reads the ZIP64 Central Directory, streams each selected entry through Stored, Deflate, or Zstandard decoders in bounded RAM, verifies exact size and CRC32, then atomically commits.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="calculator">
+      <div class="wrap">
+        <div class="section__head">
+          <h2>Interactive storage calculator</h2>
+          <p>Labels distinguish decimal <span class="measured">GB</span> (<span class="measured">10^9</span>) from binary <span class="measured">GiB</span> (<span class="measured">2^30</span>), matching Windows and Rust storage reporting.</p>
+        </div>
+        <div class="calc-grid">
+          <div class="calc-col">
+            <div class="field">
+              <label for="in-compressed">Compressed archive size (GiB)</label>
+              <input id="in-compressed" type="number" step="0.1" min="0" value="71.26" />
+            </div>
+            <div class="field">
+              <label for="in-extracted">Expected extracted size (GiB)</label>
+              <input id="in-extracted" type="number" step="0.1" min="0" value="72.91" />
+            </div>
+            <div class="field">
+              <label for="in-free-gb">Actual free disk space (GB decimal)</label>
+              <input id="in-free-gb" type="number" step="1" min="0" value="105" />
+            </div>
+            <div class="field">
+              <label for="in-largest-entry">Largest single incomplete entry (GiB)</label>
+              <input id="in-largest-entry" type="number" step="0.1" min="0" value="2" />
+            </div>
+            <div class="field" style="margin-bottom: 0">
+              <label for="in-reserve">Safety reserve (GiB)</label>
+              <input id="in-reserve" type="number" step="0.1" min="0" value="0.5" />
+            </div>
+          </div>
+          <div class="calc-col">
+            <div class="calc-stat">
+              <span class="calc-stat__label">Available space</span>
+              <span class="measured" id="out-free">0 GiB</span>
+            </div>
+            <div class="calc-stat">
+              <span class="calc-stat__label">Traditional peak <span class="chip" id="chip-conv">Pending</span></span>
+              <span class="measured" id="out-conv">0 GiB</span>
+            </div>
+            <div class="calc-stat">
+              <span class="calc-stat__label">AUE Mode A peak <span class="chip" id="chip-direct">Pending</span></span>
+              <span class="measured" id="out-direct">0 GiB</span>
+            </div>
+            <div class="calc-stat">
+              <span class="calc-stat__label">Temporary disk avoided</span>
+              <span class="measured" id="out-avoided" style="color: var(--color-ok)">0 GiB</span>
+            </div>
+            <div class="pipe">
+              <div class="pipe__row"><span>Traditional peak</span></div>
+              <div class="bar-track"><div class="bar-seg bar-seg--bad" id="bar-conv" style="width: 0%"></div></div>
+            </div>
+            <div class="pipe">
+              <div class="pipe__row"><span>AUE Mode A peak</span></div>
+              <div class="bar-track"><div class="bar-seg bar-seg--ok" id="bar-direct" style="width: 0%"></div></div>
+            </div>
+            <div class="pipe">
+              <div class="pipe__row"><span>Free space</span></div>
+              <div class="bar-track"><div class="bar-seg bar-seg--cool" id="bar-free" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="cli">
+      <div class="wrap">
+        <div class="section__head">
+          <h2>Run the native engine from source</h2>
+          <p>Pre-release alpha status: build from source with Rust (`cargo build --release`). Pre-built signed installers are not published yet.</p>
+        </div>
+        <pre class="cmd">aue doctor
+aue inspect "https://example.com/archive.zip" --output ./unpacked
+aue extract "https://example.com/archive.zip" --output ./unpacked
+aue replace-url &lt;JOB_ID&gt; "https://example.com/fresh-signed.zip" --output ./unpacked
+aue list</pre>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="compatibility">
+      <div class="wrap">
+        <div class="section__head">
+          <h2>Compatibility matrix (current alpha)</h2>
+          <p>Only implemented and tested codecs are marked active. Planned formats are labeled clearly.</p>
+        </div>
+        <div class="table-wrap panel">
+          <table>
+            <thead>
+              <tr>
+                <th>Format / Codec</th>
+                <th>Method</th>
+                <th>HTTP Range (Mode A)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>ZIP / ZIP64 Stored</td>
+                <td class="measured">0</td>
+                <td>Yes (entry boundary)</td>
+                <td><span class="chip chip--ok">Implemented</span></td>
+              </tr>
+              <tr>
+                <td>ZIP / ZIP64 Deflate</td>
+                <td class="measured">8</td>
+                <td>Yes (entry boundary)</td>
+                <td><span class="chip chip--ok">Implemented</span></td>
+              </tr>
+              <tr>
+                <td>ZIP / ZIP64 Zstandard</td>
+                <td class="measured">93</td>
+                <td>Yes (aborts immediately on truncation)</td>
+                <td><span class="chip chip--ok">Implemented</span></td>
+              </tr>
+              <tr>
+                <td>TAR / TAR.GZ / TAR.ZST / 7z / RAR</td>
+                <td class="measured">n/a</td>
+                <td>Planned</td>
+                <td><span class="chip chip--amber">Unavailable</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section__head">
+          <h2>Frequently asked questions</h2>
+        </div>
+        <details>
+          <summary>Does AUE avoid downloading the archive bytes over the internet?</summary>
+          <p>No. Compressed archive bytes still travel over your network. AUE avoids storing the entire compressed archive on disk alongside extracted files when the origin supports HTTP Range requests.</p>
+        </details>
+        <details>
+          <summary>What happens when a server ignores HTTP Range headers?</summary>
+          <p>AUE checks for exact <span class="measured">206 Partial Content</span> and matching <span class="measured">Content-Range</span> on a 1-byte probe. If the server responds <span class="measured">200 OK</span>, AUE aborts immediately instead of silently downloading the full archive.</p>
+        </details>
+        <details>
+          <summary>Does CRC32 guarantee a file is authentic or malware-free?</summary>
+          <p>No. CRC32 detects accidental corruption and stream truncation only. It does not provide cryptographic authenticity.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer__inner">
+      <span>AUE: Airborne Unpacking Engine. Unpack before it lands.</span>
+      <span>MIT OR Apache-2.0. No archive URLs are ever proxied or logged by this site.</span>
+    </div>
+  </footer>
+  <script src="./src/calculator.js"></script>
+</body>
+</html>

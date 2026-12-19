@@ -1,0 +1,10 @@
+[package]
+name = "aue-security"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+url.workspace = true
+unicode-normalization.workspace = true

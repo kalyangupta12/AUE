@@ -1,0 +1,19 @@
+[package]
+name = "aue-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "aue"
+path = "src/main.rs"
+
+[dependencies]
+aue-core = { path = "../core" }
+aue-archive = { path = "../archive" }
+aue-storage = { path = "../storage" }
+aue-security = { path = "../security" }
+clap.workspace = true
+tokio.workspace = true
+serde_json.workspace = true
+ctrlc.workspace = true
