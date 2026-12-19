@@ -1,4 +1,6 @@
-use aue_archive::{build_synthetic_zip, SyntheticEntry, METHOD_DEFLATE, METHOD_STORED, METHOD_ZSTD};
+use aue_archive::{
+    build_synthetic_zip, SyntheticEntry, METHOD_DEFLATE, METHOD_STORED, METHOD_ZSTD,
+};
 use aue_core::{extract_remote_zip, inspect_remote_zip, Db, ExtractOptions, TelemetrySnapshot};
 use aue_storage::available_space_bytes;
 use clap::{Parser, Subcommand};
@@ -83,7 +85,11 @@ fn default_db_path() -> PathBuf {
     if let Ok(app) = std::env::var("LOCALAPPDATA") {
         PathBuf::from(app).join("AUE").join("aue.sqlite")
     } else if let Ok(home) = std::env::var("HOME") {
-        PathBuf::from(home).join(".local").join("share").join("aue").join("aue.sqlite")
+        PathBuf::from(home)
+            .join(".local")
+            .join("share")
+            .join("aue")
+            .join("aue.sqlite")
     } else {
         PathBuf::from("aue.sqlite")
     }
@@ -163,7 +169,16 @@ async fn main() {
     let db_path = cli.db.unwrap_or_else(default_db_path);
     let is_tty = io::stdout().is_terminal();
 
-    let exit_code = match run(cli.command, &db_path, cli.allow_local, cli.json, cli.no_progress, is_tty).await {
+    let exit_code = match run(
+        cli.command,
+        &db_path,
+        cli.allow_local,
+        cli.json,
+        cli.no_progress,
+        is_tty,
+    )
+    .await
+    {
         Ok(code) => code,
         Err(msg) => {
             if cli.json {
@@ -207,11 +222,29 @@ async fn run(
                 });
                 println!("{}", serde_json::to_string_pretty(&payload).unwrap());
             } else {
-                println!("Format:          {}", if res.manifest.is_zip64 { "ZIP64" } else { "ZIP" });
-                println!("Archive size:    {} ({})", fmt_bytes_iec(res.manifest.content_length), fmt_bytes_si(res.manifest.content_length));
-                println!("Extracted size:  {} ({})", fmt_bytes_iec(res.manifest.total_uncompressed_bytes), fmt_bytes_si(res.manifest.total_uncompressed_bytes));
+                println!(
+                    "Format:          {}",
+                    if res.manifest.is_zip64 {
+                        "ZIP64"
+                    } else {
+                        "ZIP"
+                    }
+                );
+                println!(
+                    "Archive size:    {} ({})",
+                    fmt_bytes_iec(res.manifest.content_length),
+                    fmt_bytes_si(res.manifest.content_length)
+                );
+                println!(
+                    "Extracted size:  {} ({})",
+                    fmt_bytes_iec(res.manifest.total_uncompressed_bytes),
+                    fmt_bytes_si(res.manifest.total_uncompressed_bytes)
+                );
                 println!("Entries:         {}", res.manifest.total_entries);
-                println!("Metadata read:   {} (no archive payload downloaded)", fmt_bytes_iec(res.metadata_bytes_transferred));
+                println!(
+                    "Metadata read:   {} (no archive payload downloaded)",
+                    fmt_bytes_iec(res.metadata_bytes_transferred)
+                );
                 println!("CD Fingerprint:  {}", res.manifest.cd_fingerprint_sha256);
                 if let Some(plan) = res.storage_plan {
                     println!(
@@ -229,7 +262,12 @@ async fn run(
             }
             Ok(0)
         }
-        Commands::Extract { url, output, job_id, max_retries } => {
+        Commands::Extract {
+            url,
+            output,
+            job_id,
+            max_retries,
+        } => {
             let db = Db::open(db_path).map_err(|e| e.to_string())?;
             let cancel = Arc::new(AtomicBool::new(false));
             let c_flag = cancel.clone();
@@ -269,7 +307,11 @@ async fn run(
             }
             Ok(0)
         }
-        Commands::ReplaceUrl { job_id, url, output } => {
+        Commands::ReplaceUrl {
+            job_id,
+            url,
+            output,
+        } => {
             let db = Db::open(db_path).map_err(|e| e.to_string())?;
             let cancel = Arc::new(AtomicBool::new(false));
             let snap = extract_remote_zip(
@@ -311,7 +353,12 @@ async fn run(
                 for j in jobs {
                     println!(
                         "{} | {} | {}/{} | {} | {}",
-                        j.id, j.state, j.completed_entries, j.selected_entries, j.label, j.redacted_source
+                        j.id,
+                        j.state,
+                        j.completed_entries,
+                        j.selected_entries,
+                        j.label,
+                        j.redacted_source
                     );
                 }
             }
@@ -327,10 +374,16 @@ async fn run(
                 println!("State:     {}", job.state);
                 println!("Source:    {}", job.redacted_source);
                 println!("Dest:      {}", job.destination_dir);
-                println!("Entries:   {}/{}", job.completed_entries, job.selected_entries);
+                println!(
+                    "Entries:   {}/{}",
+                    job.completed_entries, job.selected_entries
+                );
                 println!("Verified:  {}", fmt_bytes_iec(job.verified_bytes));
                 println!("Reused:    {}", fmt_bytes_iec(job.reused_bytes));
-                println!("Net total: {}", fmt_bytes_iec(job.net_payload_lifetime_bytes));
+                println!(
+                    "Net total: {}",
+                    fmt_bytes_iec(job.net_payload_lifetime_bytes)
+                );
                 if let Some(msg) = job.error_message {
                     println!("Error:     {} ({:?})", msg, job.error_code);
                 }
@@ -355,10 +408,18 @@ async fn run(
                     })
                 );
             } else {
-                println!("AUE v{} — Airborne Unpacking Engine", env!("CARGO_PKG_VERSION"));
+                println!(
+                    "AUE v{} — Airborne Unpacking Engine",
+                    env!("CARGO_PKG_VERSION")
+                );
                 println!("Codecs:     Stored (0), Deflate (8), Zstandard (93)");
                 println!("DB path:    {}", db_path.display());
-                println!("Free space: {} ({}) on {}", fmt_bytes_iec(free), fmt_bytes_si(free), probe_dir.display());
+                println!(
+                    "Free space: {} ({}) on {}",
+                    fmt_bytes_iec(free),
+                    fmt_bytes_si(free),
+                    probe_dir.display()
+                );
                 println!("Lifecycle:  Foreground CLI (single-owner .aue.lock per destination)");
             }
             Ok(0)
@@ -368,10 +429,26 @@ async fn run(
             let entries = vec![
                 SyntheticEntry::dir("assets/"),
                 SyntheticEntry::dir("models/"),
-                SyntheticEntry::file("README.txt", b"Synthetic test archive created by `aue make-fixture`.\n".to_vec(), METHOD_STORED),
-                SyntheticEntry::file("assets/raw_stored.bin", chunk_base.repeat(400 * scale), METHOD_STORED),
-                SyntheticEntry::file("assets/pack_deflate.dat", chunk_base.repeat(1200 * scale), METHOD_DEFLATE),
-                SyntheticEntry::file("models/weights_zstd.bin", chunk_base.repeat(2000 * scale), METHOD_ZSTD),
+                SyntheticEntry::file(
+                    "README.txt",
+                    b"Synthetic test archive created by `aue make-fixture`.\n".to_vec(),
+                    METHOD_STORED,
+                ),
+                SyntheticEntry::file(
+                    "assets/raw_stored.bin",
+                    chunk_base.repeat(400 * scale),
+                    METHOD_STORED,
+                ),
+                SyntheticEntry::file(
+                    "assets/pack_deflate.dat",
+                    chunk_base.repeat(1200 * scale),
+                    METHOD_DEFLATE,
+                ),
+                SyntheticEntry::file(
+                    "models/weights_zstd.bin",
+                    chunk_base.repeat(2000 * scale),
+                    METHOD_ZSTD,
+                ),
                 SyntheticEntry::file("assets/empty.marker", Vec::new(), METHOD_STORED),
             ];
             let zip = build_synthetic_zip(&entries, zip64);
@@ -380,9 +457,17 @@ async fn run(
             }
             std::fs::write(&out, &zip).map_err(|e| e.to_string())?;
             if json {
-                println!("{}", serde_json::json!({ "ok": true, "path": out.display().to_string(), "bytes": zip.len(), "zip64": zip64 }));
+                println!(
+                    "{}",
+                    serde_json::json!({ "ok": true, "path": out.display().to_string(), "bytes": zip.len(), "zip64": zip64 })
+                );
             } else {
-                println!("Wrote synthetic {} fixture: {} ({})", if zip64 { "ZIP64" } else { "ZIP" }, out.display(), fmt_bytes_iec(zip.len() as u64));
+                println!(
+                    "Wrote synthetic {} fixture: {} ({})",
+                    if zip64 { "ZIP64" } else { "ZIP" },
+                    out.display(),
+                    fmt_bytes_iec(zip.len() as u64)
+                );
             }
             Ok(0)
         }

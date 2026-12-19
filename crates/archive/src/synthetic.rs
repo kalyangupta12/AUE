@@ -89,7 +89,11 @@ pub fn build_synthetic_zip(entries: &[SyntheticEntry], force_zip64: bool) -> Vec
         } else {
             20
         };
-        let version_made_by: u16 = if e.is_symlink { 0x031E } else { (3 << 8) | version_needed };
+        let version_made_by: u16 = if e.is_symlink {
+            0x031E
+        } else {
+            (3 << 8) | version_needed
+        };
         let external_attr: u32 = if e.is_symlink {
             (0o120777u32) << 16
         } else if e.is_dir {
@@ -132,15 +136,36 @@ pub fn build_synthetic_zip(entries: &[SyntheticEntry], force_zip64: bool) -> Vec
         cd.extend_from_slice(&0u16.to_le_bytes());
         cd.extend_from_slice(&0u16.to_le_bytes());
         cd.extend_from_slice(&crc.to_le_bytes());
-        cd.extend_from_slice(&(if force_zip64 { 0xFFFF_FFFF } else { compressed as u32 }).to_le_bytes());
-        cd.extend_from_slice(&(if force_zip64 { 0xFFFF_FFFF } else { uncompressed as u32 }).to_le_bytes());
+        cd.extend_from_slice(
+            &(if force_zip64 {
+                0xFFFF_FFFF
+            } else {
+                compressed as u32
+            })
+            .to_le_bytes(),
+        );
+        cd.extend_from_slice(
+            &(if force_zip64 {
+                0xFFFF_FFFF
+            } else {
+                uncompressed as u32
+            })
+            .to_le_bytes(),
+        );
         cd.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
         cd.extend_from_slice(&(extra.len() as u16).to_le_bytes());
         cd.extend_from_slice(&0u16.to_le_bytes()); // comment len
         cd.extend_from_slice(&0u16.to_le_bytes()); // disk start
         cd.extend_from_slice(&0u16.to_le_bytes()); // internal attr
         cd.extend_from_slice(&external_attr.to_le_bytes());
-        cd.extend_from_slice(&(if force_zip64 { 0xFFFF_FFFF } else { local_offset as u32 }).to_le_bytes());
+        cd.extend_from_slice(
+            &(if force_zip64 {
+                0xFFFF_FFFF
+            } else {
+                local_offset as u32
+            })
+            .to_le_bytes(),
+        );
         cd.extend_from_slice(name_bytes);
         cd.extend_from_slice(&extra);
     }
@@ -206,7 +231,11 @@ mod tests {
     fn roundtrip_archive(force_zip64: bool) {
         let entries = vec![
             SyntheticEntry::dir("docs/"),
-            SyntheticEntry::file("docs/hello.txt", b"hello stored world!".to_vec(), METHOD_STORED),
+            SyntheticEntry::file(
+                "docs/hello.txt",
+                b"hello stored world!".to_vec(),
+                METHOD_STORED,
+            ),
             SyntheticEntry::file(
                 "data/deflate.bin",
                 b"deflate me repeatedly! ".repeat(500),
@@ -226,11 +255,21 @@ mod tests {
             let loc_off = (eocd.eocd_offset_in_file as usize) - ZIP64_LOCATOR_SIZE;
             let loc = parse_zip64_locator(&zip[loc_off..loc_off + ZIP64_LOCATOR_SIZE]).unwrap();
             let rec_off = loc.zip64_eocd_offset as usize;
-            eocd = parse_zip64_record(&zip[rec_off..rec_off + ZIP64_EOCD_MIN_SIZE], zip.len() as u64).unwrap();
+            eocd = parse_zip64_record(
+                &zip[rec_off..rec_off + ZIP64_EOCD_MIN_SIZE],
+                zip.len() as u64,
+            )
+            .unwrap();
         }
         let cd_start = eocd.cd_offset as usize;
         let cd_end = cd_start + eocd.cd_size as usize;
-        let manifest = parse_central_directory(&zip[cd_start..cd_end], &eocd, zip.len() as u64, ParserLimits::default()).unwrap();
+        let manifest = parse_central_directory(
+            &zip[cd_start..cd_end],
+            &eocd,
+            zip.len() as u64,
+            ParserLimits::default(),
+        )
+        .unwrap();
         assert_eq!(manifest.entries.len(), entries.len());
         assert_eq!(manifest.is_zip64, force_zip64);
 
@@ -273,7 +312,8 @@ mod tests {
         let zip = build_synthetic_zip(&[entry], false);
         let eocd = locate_eocd(&zip, zip.len() as u64).unwrap();
         let cd = &zip[eocd.cd_offset as usize..(eocd.cd_offset + eocd.cd_size) as usize];
-        let manifest = parse_central_directory(cd, &eocd, zip.len() as u64, ParserLimits::default()).unwrap();
+        let manifest =
+            parse_central_directory(cd, &eocd, zip.len() as u64, ParserLimits::default()).unwrap();
         let m = &manifest.entries[0];
         let lh = parse_local_header(&zip[m.local_header_offset as usize..], m).unwrap();
         let start = lh.data_offset as usize;

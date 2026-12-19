@@ -85,14 +85,44 @@ impl JobState {
         use JobState::*;
         match (*self, next) {
             (Queued, Connecting | Paused | Canceled | Failed) => true,
-            (Connecting, Inspecting | Paused | Retrying | WaitingForFreshUrl | Failed | Canceled) => true,
-            (Inspecting, CheckingExisting | Paused | Retrying | WaitingForFreshUrl | StorageBlocked | Failed | Canceled) => true,
-            (CheckingExisting, Downloading | Verifying | Completed | Paused | StorageBlocked | Failed | Canceled) => true,
-            (Downloading, Decompressing | Writing | Verifying | Retrying | WaitingForServer | WaitingForNetwork | WaitingForFreshUrl | Paused | StorageBlocked | Failed | Canceled) => true,
-            (Decompressing, Writing | Verifying | Downloading | Retrying | Paused | StorageBlocked | Failed | Canceled) => true,
-            (Writing, Verifying | Downloading | Decompressing | Paused | StorageBlocked | Failed | Canceled) => true,
-            (Verifying, Downloading | Completed | Retrying | Paused | StorageBlocked | Failed | Canceled) => true,
-            (Retrying, Downloading | Inspecting | Connecting | WaitingForServer | WaitingForNetwork | WaitingForFreshUrl | Paused | Failed | Canceled) => true,
+            (
+                Connecting,
+                Inspecting | Paused | Retrying | WaitingForFreshUrl | Failed | Canceled,
+            ) => true,
+            (
+                Inspecting,
+                CheckingExisting | Paused | Retrying | WaitingForFreshUrl | StorageBlocked | Failed
+                | Canceled,
+            ) => true,
+            (
+                CheckingExisting,
+                Downloading | Verifying | Completed | Paused | StorageBlocked | Failed | Canceled,
+            ) => true,
+            (
+                Downloading,
+                Decompressing | Writing | Verifying | Retrying | WaitingForServer
+                | WaitingForNetwork | WaitingForFreshUrl | Paused | StorageBlocked | Failed
+                | Canceled,
+            ) => true,
+            (
+                Decompressing,
+                Writing | Verifying | Downloading | Retrying | Paused | StorageBlocked | Failed
+                | Canceled,
+            ) => true,
+            (
+                Writing,
+                Verifying | Downloading | Decompressing | Paused | StorageBlocked | Failed
+                | Canceled,
+            ) => true,
+            (
+                Verifying,
+                Downloading | Completed | Retrying | Paused | StorageBlocked | Failed | Canceled,
+            ) => true,
+            (
+                Retrying,
+                Downloading | Inspecting | Connecting | WaitingForServer | WaitingForNetwork
+                | WaitingForFreshUrl | Paused | Failed | Canceled,
+            ) => true,
             (WaitingForServer, Downloading | Retrying | Paused | Failed | Canceled) => true,
             (WaitingForNetwork, Downloading | Retrying | Paused | Failed | Canceled) => true,
             (WaitingForFreshUrl, Inspecting | Paused | Failed | Canceled) => true,

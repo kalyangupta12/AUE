@@ -8,8 +8,8 @@ use crate::state::{JobState, TypedErrorCode};
 use aue_archive::{
     decode_entry_stream, locate_eocd, parse_central_directory, parse_local_header,
     parse_zip64_locator, parse_zip64_record, ArchiveEntry, ArchiveError, ArchiveManifest,
-    CodecLimits, ParserLimits, LOCAL_HEADER_FIXED_SIZE, MAX_EOCD_SCAN_BYTES,
-    ZIP64_EOCD_MIN_SIZE, ZIP64_LOCATOR_SIZE,
+    CodecLimits, ParserLimits, LOCAL_HEADER_FIXED_SIZE, MAX_EOCD_SCAN_BYTES, ZIP64_EOCD_MIN_SIZE,
+    ZIP64_LOCATOR_SIZE,
 };
 use aue_network::{HttpClient, NetworkConfig, NetworkError, ProbeResult};
 use aue_security::{redact_url, validate_source_url, SecurityError};
@@ -214,7 +214,10 @@ pub async fn inspect_remote_zip(
     let limits = ParserLimits::default();
     if eocd.cd_size > limits.max_central_dir_bytes {
         return Err(EngineError::Archive(ArchiveError::MetadataLimitExceeded(
-            format!("CD size {} exceeds limit {}", eocd.cd_size, limits.max_central_dir_bytes),
+            format!(
+                "CD size {} exceeds limit {}",
+                eocd.cd_size, limits.max_central_dir_bytes
+            ),
         )));
     }
     let cd_end = eocd
@@ -312,7 +315,12 @@ where
         )?;
     }
 
-    db.transition_job(&job_id, JobState::Inspecting, None, Some("Probing range support and ZIP manifest"))?;
+    db.transition_job(
+        &job_id,
+        JobState::Inspecting,
+        None,
+        Some("Probing range support and ZIP manifest"),
+    )?;
 
     let inspected = match inspect_remote_zip(
         raw_url,
@@ -345,7 +353,12 @@ where
                 code: TypedErrorCode::ResourceChanged,
                 message: "Replacement URL central directory fingerprint or length does not match existing job".into(),
             };
-            db.transition_job(&job_id, JobState::Failed, Some(TypedErrorCode::ResourceChanged), Some(&err.to_string()))?;
+            db.transition_job(
+                &job_id,
+                JobState::Failed,
+                Some(TypedErrorCode::ResourceChanged),
+                Some(&err.to_string()),
+            )?;
             return Err(err);
         }
     } else {
@@ -363,20 +376,25 @@ where
             code: TypedErrorCode::UnsupportedFormat,
             message: "Encrypted ZIP entries are not supported in M1".into(),
         };
-        db.transition_job(&job_id, JobState::Failed, Some(err.code()), Some(&err.to_string()))?;
+        db.transition_job(
+            &job_id,
+            JobState::Failed,
+            Some(err.code()),
+            Some(&err.to_string()),
+        )?;
         return Err(err);
     }
 
     // Reconcile existing final files (Regressions G, K, M) before planning storage.
-    db.transition_job(&job_id, JobState::CheckingExisting, None, Some("Reconciling existing files"))?;
+    db.transition_job(
+        &job_id,
+        JobState::CheckingExisting,
+        None,
+        Some("Reconciling existing files"),
+    )?;
     let stored_entries = db.list_entries(&job_id)?;
     let mut reused_bytes: u64 = 0;
-    let mut metrics = MetricsTracker::new(
-        &job_id,
-        inspected.metadata_bytes_transferred,
-        0,
-        0,
-    );
+    let mut metrics = MetricsTracker::new(&job_id, inspected.metadata_bytes_transferred, 0, 0);
     metrics.selected_entries = stored_entries.iter().filter(|e| e.is_selected).count() as u64;
     metrics.selected_compressed_total = Some(inspected.manifest.total_compressed_bytes);
     metrics.add_network_chunk(0, false);
@@ -415,7 +433,10 @@ where
                 "file_changed_reextract",
                 None,
                 None,
-                &format!("Existing file '{}' failed CRC/size check; re-extracting", se.normalized_path),
+                &format!(
+                    "Existing file '{}' failed CRC/size check; re-extracting",
+                    se.normalized_path
+                ),
             )?;
         }
         pending_indices.push(se.entry_index);
@@ -449,7 +470,12 @@ where
             available_bytes: plan.available_bytes,
             shortfall_bytes: plan.shortfall_bytes,
         };
-        db.transition_job(&job_id, JobState::StorageBlocked, Some(TypedErrorCode::InsufficientDisk), Some(&err.to_string()))?;
+        db.transition_job(
+            &job_id,
+            JobState::StorageBlocked,
+            Some(TypedErrorCode::InsufficientDisk),
+            Some(&err.to_string()),
+        )?;
         return Err(err.into());
     }
 
@@ -464,7 +490,12 @@ where
         None
     };
 
-    db.transition_job(&job_id, JobState::Downloading, None, Some("Extracting entries over HTTP Range"))?;
+    db.transition_job(
+        &job_id,
+        JobState::Downloading,
+        None,
+        Some("Extracting entries over HTTP Range"),
+    )?;
     metrics.state = JobState::Downloading;
     let mut last_emit = Instant::now() - Duration::from_secs(1);
     let mut tracked_staging: Vec<PathBuf> = Vec::new();
@@ -472,7 +503,12 @@ where
     for entry_idx in pending_indices {
         if cancel.load(Ordering::Relaxed) {
             metrics.state = JobState::Paused;
-            db.transition_job(&job_id, JobState::Paused, None, Some("Paused safely by user"))?;
+            db.transition_job(
+                &job_id,
+                JobState::Paused,
+                None,
+                Some("Paused safely by user"),
+            )?;
             db.update_job_counters(
                 &job_id,
                 metrics.net_payload_lifetime_bytes,
@@ -491,7 +527,11 @@ where
         let stage_path = staging_file_path(&staging_dir, entry.entry_index);
         tracked_staging.push(stage_path.clone());
 
-        metrics.begin_entry(&entry.normalized_path, entry.compressed_size, entry.uncompressed_size);
+        metrics.begin_entry(
+            &entry.normalized_path,
+            entry.compressed_size,
+            entry.uncompressed_size,
+        );
 
         let mut attempt: u32 = 0;
         loop {
@@ -534,7 +574,12 @@ where
                     if cancel.load(Ordering::Relaxed) {
                         metrics.rollback_current_entry();
                         metrics.state = JobState::Paused;
-                        db.transition_job(&job_id, JobState::Paused, None, Some("Paused safely by user"))?;
+                        db.transition_job(
+                            &job_id,
+                            JobState::Paused,
+                            None,
+                            Some("Paused safely by user"),
+                        )?;
                         let snap = metrics.snapshot();
                         on_telemetry(&snap);
                         return Ok(snap);
@@ -572,7 +617,10 @@ where
                             "entry_retry",
                             Some("downloading"),
                             Some("retrying"),
-                            &format!("Retry {attempt}/{} for '{}': {}", opts.max_retries, entry.normalized_path, err),
+                            &format!(
+                                "Retry {attempt}/{} for '{}': {}",
+                                opts.max_retries, entry.normalized_path, err
+                            ),
                         )?;
                         tokio::time::sleep(Duration::from_millis(backoff_ms)).await;
                         metrics.state = JobState::Downloading;
@@ -580,7 +628,12 @@ where
                     }
                     metrics.rollback_current_entry();
                     metrics.state = JobState::Failed;
-                    db.transition_job(&job_id, JobState::Failed, Some(code), Some(&err.to_string()))?;
+                    db.transition_job(
+                        &job_id,
+                        JobState::Failed,
+                        Some(code),
+                        Some(&err.to_string()),
+                    )?;
                     return Err(err);
                 }
             }
@@ -600,7 +653,12 @@ where
         metrics.reused_bytes,
         metrics.completed_entries,
     )?;
-    db.transition_job(&job_id, JobState::Completed, None, Some("All selected entries verified and committed"))?;
+    db.transition_job(
+        &job_id,
+        JobState::Completed,
+        None,
+        Some("All selected entries verified and committed"),
+    )?;
     let final_snap = metrics.snapshot();
     on_telemetry(&final_snap);
     Ok(final_snap)
@@ -663,7 +721,14 @@ where
     // into a bounded in-memory pipe or temp compressed chunk when small — here we use
     // a tokio-to-std bounded sync_channel so decoding runs incrementally with bounded RAM!
     let mut stream = client
-        .open_range_bytes_stream(url, range_start, range_end, if_range, auth_header, cookie_header)
+        .open_range_bytes_stream(
+            url,
+            range_start,
+            range_end,
+            if_range,
+            auth_header,
+            cookie_header,
+        )
         .await?;
 
     let (tx, rx) = std::sync::mpsc::sync_channel::<Result<bytes::Bytes, String>>(16); // <= ~1 MiB in-flight
@@ -769,12 +834,10 @@ where
     }
     drop(tx);
 
-    let decode_res = decode_handle
-        .await
-        .map_err(|e| EngineError::Typed {
-            code: TypedErrorCode::Internal,
-            message: format!("decoder task join error: {e}"),
-        })?;
+    let decode_res = decode_handle.await.map_err(|e| EngineError::Typed {
+        code: TypedErrorCode::Internal,
+        message: format!("decoder task join error: {e}"),
+    })?;
 
     if let Some(ne) = stream_err {
         return Err(EngineError::Network(ne));
@@ -784,7 +847,10 @@ where
     if received != entry.compressed_size {
         return Err(EngineError::Archive(ArchiveError::TruncatedStream {
             entry: entry.normalized_path.clone(),
-            detail: format!("received {received} of {} compressed bytes", entry.compressed_size),
+            detail: format!(
+                "received {received} of {} compressed bytes",
+                entry.compressed_size
+            ),
         }));
     }
 

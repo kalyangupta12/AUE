@@ -311,7 +311,14 @@ impl Db {
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'queued', ?7, ?7)",
             params![job_id, label, redacted, destination_dir, staging_dir, mode, now],
         )?;
-        self.log_event(job_id, "info", "job_created", None, Some("queued"), &format!("Created job for {redacted}"))?;
+        self.log_event(
+            job_id,
+            "info",
+            "job_created",
+            None,
+            Some("queued"),
+            &format!("Created job for {redacted}"),
+        )?;
         Ok(())
     }
 
@@ -328,7 +335,11 @@ impl Db {
             params![job_id],
             |r| r.get(0),
         )?;
-        let completed_at = if to == JobState::Completed { Some(now) } else { None };
+        let completed_at = if to == JobState::Completed {
+            Some(now)
+        } else {
+            None
+        };
         let tx = self.conn.unchecked_transaction()?;
         tx.execute(
             "UPDATE jobs SET state = ?2, error_code = ?3, error_message = ?4, updated_at_ms = ?5,
@@ -342,7 +353,11 @@ impl Db {
                 completed_at
             ],
         )?;
-        let sev = if error_code.is_some() { "error" } else { "info" };
+        let sev = if error_code.is_some() {
+            "error"
+        } else {
+            "info"
+        };
         let msg = error_msg.unwrap_or(to.as_str());
         tx.execute(
             "INSERT INTO job_events (job_id, created_at_ms, severity, event_type, from_state, to_state, message)
@@ -434,7 +449,10 @@ impl Db {
         Ok(())
     }
 
-    pub fn get_manifest_fingerprint(&self, job_id: &str) -> Result<Option<(String, Option<u64>, Option<String>)>, DbError> {
+    pub fn get_manifest_fingerprint(
+        &self,
+        job_id: &str,
+    ) -> Result<Option<(String, Option<u64>, Option<String>)>, DbError> {
         self.conn
             .query_row(
                 "SELECT cd_fingerprint_sha256, content_length, etag FROM archive_manifests WHERE job_id = ?1",

@@ -8,7 +8,10 @@
 
 use aue_security::{is_cross_origin, is_private_or_loopback_host, SecurityError};
 use futures_util::StreamExt;
-use reqwest::header::{ACCEPT_ENCODING, AUTHORIZATION, CONTENT_ENCODING, CONTENT_RANGE, COOKIE, ETAG, IF_RANGE, LAST_MODIFIED, RANGE, RETRY_AFTER};
+use reqwest::header::{
+    ACCEPT_ENCODING, AUTHORIZATION, CONTENT_ENCODING, CONTENT_RANGE, COOKIE, ETAG, IF_RANGE,
+    LAST_MODIFIED, RANGE, RETRY_AFTER,
+};
 use reqwest::{redirect, Client, Response, StatusCode};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
@@ -54,8 +57,12 @@ pub enum NetworkError {
 impl NetworkError {
     pub fn is_retryable(&self) -> bool {
         match self {
-            NetworkError::ServerThrottled { .. } | NetworkError::Timeout(_) | NetworkError::ShortRead { .. } => true,
-            NetworkError::Http { status: Some(s), .. } => *s >= 500 || *s == 408 || *s == 429,
+            NetworkError::ServerThrottled { .. }
+            | NetworkError::Timeout(_)
+            | NetworkError::ShortRead { .. } => true,
+            NetworkError::Http {
+                status: Some(s), ..
+            } => *s >= 500 || *s == 408 || *s == 429,
             NetworkError::Http { status: None, .. } => true,
             _ => false,
         }
@@ -72,9 +79,9 @@ pub struct ContentRangeInfo {
 /// Parse `Content-Range: bytes <start>-<end>/<total|*>`.
 pub fn parse_content_range(header_val: &str) -> Result<ContentRangeInfo, NetworkError> {
     let trimmed = header_val.trim();
-    let rest = trimmed
-        .strip_prefix("bytes ")
-        .ok_or_else(|| NetworkError::WrongRangeResponse(format!("missing 'bytes ' prefix: {trimmed}")))?;
+    let rest = trimmed.strip_prefix("bytes ").ok_or_else(|| {
+        NetworkError::WrongRangeResponse(format!("missing 'bytes ' prefix: {trimmed}"))
+    })?;
     let (range_part, total_part) = rest
         .split_once('/')
         .ok_or_else(|| NetworkError::WrongRangeResponse(format!("missing '/': {trimmed}")))?;
@@ -94,16 +101,14 @@ pub fn parse_content_range(header_val: &str) -> Result<ContentRangeInfo, Network
             "end < start: {trimmed}"
         )));
     }
-    let total_length = if total_part.trim() == "*" {
-        None
-    } else {
-        Some(
-            total_part
-                .trim()
-                .parse::<u64>()
-                .map_err(|_| NetworkError::WrongRangeResponse(format!("invalid total: {trimmed}")))?,
-        )
-    };
+    let total_length =
+        if total_part.trim() == "*" {
+            None
+        } else {
+            Some(total_part.trim().parse::<u64>().map_err(|_| {
+                NetworkError::WrongRangeResponse(format!("invalid total: {trimmed}"))
+            })?)
+        };
     if let Some(total) = total_length {
         if end >= total {
             return Err(NetworkError::WrongRangeResponse(format!(
@@ -148,7 +153,10 @@ impl Default for NetworkConfig {
             connect_timeout: Duration::from_secs(15),
             read_timeout: Duration::from_secs(30),
             allow_local: false,
-            user_agent: format!("AUE/{} (Airborne Unpacking Engine)", env!("CARGO_PKG_VERSION")),
+            user_agent: format!(
+                "AUE/{} (Airborne Unpacking Engine)",
+                env!("CARGO_PKG_VERSION")
+            ),
             max_redirects: 8,
         }
     }
@@ -184,7 +192,10 @@ impl HttpClient {
             // Cookie, and Cookie2 headers on cross-host redirects (`remove_sensitive_headers`).
             // Keep explicit scheme/origin checks here; re-verify scheme/host on cross-origin hops.
             if let Some(prev) = attempt.previous().last() {
-                if is_cross_origin(prev, next) && prev.scheme() == "https" && next.scheme() == "http" {
+                if is_cross_origin(prev, next)
+                    && prev.scheme() == "https"
+                    && next.scheme() == "http"
+                {
                     return attempt.error("refusing downgrade redirect from https to http");
                 }
             }
@@ -283,7 +294,9 @@ impl HttpClient {
             .headers()
             .get(CONTENT_RANGE)
             .and_then(|v| v.to_str().ok())
-            .ok_or_else(|| NetworkError::WrongRangeResponse("missing Content-Range header".into()))?;
+            .ok_or_else(|| {
+                NetworkError::WrongRangeResponse("missing Content-Range header".into())
+            })?;
         let cr = parse_content_range(cr_val)?;
         if cr.start != 0 || cr.end != 0 {
             return Err(NetworkError::WrongRangeResponse(format!(
@@ -463,7 +476,9 @@ impl HttpClient {
             .headers()
             .get(CONTENT_RANGE)
             .and_then(|v| v.to_str().ok())
-            .ok_or_else(|| NetworkError::WrongRangeResponse("missing Content-Range header".into()))?;
+            .ok_or_else(|| {
+                NetworkError::WrongRangeResponse("missing Content-Range header".into())
+            })?;
         let cr = parse_content_range(cr_val)?;
         if cr.start != start || cr.end != end {
             return Err(NetworkError::WrongRangeResponse(format!(
@@ -477,7 +492,11 @@ impl HttpClient {
 }
 
 fn verify_identity_encoding(resp: &Response) -> Result<(), NetworkError> {
-    if let Some(enc) = resp.headers().get(CONTENT_ENCODING).and_then(|v| v.to_str().ok()) {
+    if let Some(enc) = resp
+        .headers()
+        .get(CONTENT_ENCODING)
+        .and_then(|v| v.to_str().ok())
+    {
         let lower = enc.trim().to_ascii_lowercase();
         if !lower.is_empty() && lower != "identity" {
             return Err(NetworkError::NonIdentityEncoding(enc.to_string()));

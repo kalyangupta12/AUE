@@ -108,21 +108,19 @@ where
     let mut buf = vec![0u8; IO_BUF_SIZE];
 
     match method {
-        METHOD_STORED => {
-            loop {
-                let n = counting.read(&mut buf)?;
-                if n == 0 {
-                    break;
-                }
-                output_writer.write_all(&buf[..n])?;
-                hasher.update(&buf[..n]);
-                total_written = total_written
-                    .checked_add(n as u64)
-                    .ok_or_else(|| ArchiveError::Malformed("output size overflow".into()))?;
-                on_output_chunk(n as u64);
-                check_runtime_output_cap(entry_name, total_written, expected_uncompressed)?;
+        METHOD_STORED => loop {
+            let n = counting.read(&mut buf)?;
+            if n == 0 {
+                break;
             }
-        }
+            output_writer.write_all(&buf[..n])?;
+            hasher.update(&buf[..n]);
+            total_written = total_written
+                .checked_add(n as u64)
+                .ok_or_else(|| ArchiveError::Malformed("output size overflow".into()))?;
+            on_output_chunk(n as u64);
+            check_runtime_output_cap(entry_name, total_written, expected_uncompressed)?;
+        },
         METHOD_DEFLATE => {
             let mut decoder = DeflateDecoder::new(&mut counting);
             loop {

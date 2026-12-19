@@ -77,7 +77,12 @@ pub struct MetricsTracker {
 }
 
 impl MetricsTracker {
-    pub fn new(job_id: impl Into<String>, lifetime_net_seed: u64, verified_seed: u64, reused_seed: u64) -> Self {
+    pub fn new(
+        job_id: impl Into<String>,
+        lifetime_net_seed: u64,
+        verified_seed: u64,
+        reused_seed: u64,
+    ) -> Self {
         let now = Instant::now();
         Self {
             job_id: job_id.into(),
@@ -120,7 +125,10 @@ impl MetricsTracker {
             self.current_entry_compressed_bytes = self
                 .current_entry_compressed_bytes
                 .saturating_add(bytes)
-                .min(self.current_entry_compressed_total.max(self.current_entry_compressed_bytes + bytes));
+                .min(
+                    self.current_entry_compressed_total
+                        .max(self.current_entry_compressed_bytes + bytes),
+                );
         }
         if bytes > 0 {
             self.network_state = "active".into();
@@ -139,7 +147,12 @@ impl MetricsTracker {
     }
 
     /// Begin tracking a new archive entry without resetting job-level totals.
-    pub fn begin_entry(&mut self, path: impl Into<String>, compressed_total: u64, output_total: u64) {
+    pub fn begin_entry(
+        &mut self,
+        path: impl Into<String>,
+        compressed_total: u64,
+        output_total: u64,
+    ) {
         self.current_entry_path = Some(path.into());
         self.current_entry_compressed_bytes = 0;
         self.current_entry_compressed_total = compressed_total;
@@ -182,8 +195,12 @@ impl MetricsTracker {
         let elapsed = now.duration_since(self.started_at).as_secs_f64().max(0.001);
 
         if dt >= 0.1 {
-            let d_net = self.net_payload_session_bytes.saturating_sub(self.last_sample_net_session) as f64;
-            let d_out = self.output_written_bytes.saturating_sub(self.last_sample_output) as f64;
+            let d_net = self
+                .net_payload_session_bytes
+                .saturating_sub(self.last_sample_net_session) as f64;
+            let d_out = self
+                .output_written_bytes
+                .saturating_sub(self.last_sample_output) as f64;
             let inst_net = d_net / dt;
             let inst_out = d_out / dt;
             let alpha = 0.35;
@@ -202,9 +219,10 @@ impl MetricsTracker {
             self.last_sample_output = self.output_written_bytes;
         }
 
-        let useful_total = self
-            .net_useful_compressed_committed
-            .saturating_add(self.current_entry_compressed_bytes.min(self.current_entry_compressed_total));
+        let useful_total = self.net_useful_compressed_committed.saturating_add(
+            self.current_entry_compressed_bytes
+                .min(self.current_entry_compressed_total),
+        );
         let remaining = self
             .selected_compressed_total
             .map(|t| t.saturating_sub(useful_total));
@@ -216,7 +234,9 @@ impl MetricsTracker {
                 let secs = (rem as f64 / self.ema_net_bps).ceil() as u64;
                 (Some(secs), "ready".to_string())
             }
-            Some(_) if self.state == JobState::Paused || self.state == JobState::WaitingForFreshUrl => {
+            Some(_)
+                if self.state == JobState::Paused || self.state == JobState::WaitingForFreshUrl =>
+            {
                 (None, "unavailable".to_string())
             }
             Some(_) => (None, "estimating".to_string()),

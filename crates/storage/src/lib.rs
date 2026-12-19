@@ -133,7 +133,10 @@ pub fn staging_file_path(staging_dir: &Path, entry_index: usize) -> PathBuf {
 
 /// Resolve a validated relative archive path strictly beneath `dest_root`.
 /// Verifies no parent traversal and rejects symlinked ancestor components.
-pub fn resolve_safe_destination(dest_root: &Path, raw_rel_path: &str) -> Result<PathBuf, StorageError> {
+pub fn resolve_safe_destination(
+    dest_root: &Path,
+    raw_rel_path: &str,
+) -> Result<PathBuf, StorageError> {
     let (normalized, _is_dir) = normalize_archive_path(raw_rel_path)?;
     let mut target = dest_root.to_path_buf();
     for seg in normalized.split('/') {
@@ -250,11 +253,29 @@ mod tests {
         let free = 105_000_000_000u64;
         let largest_entry = 2 * gib;
 
-        let mode_a = plan_storage("range_direct", free, extracted, compressed, largest_entry, 0, DEFAULT_SAFETY_RESERVE_BYTES, largest_entry);
+        let mode_a = plan_storage(
+            "range_direct",
+            free,
+            extracted,
+            compressed,
+            largest_entry,
+            0,
+            DEFAULT_SAFETY_RESERVE_BYTES,
+            largest_entry,
+        );
         assert!(mode_a.fits, "Mode A should fit on 105 GB free");
         assert!(mode_a.estimated_temp_avoided_bytes > 65 * gib);
 
-        let mode_c = plan_storage("download_then_extract", free, extracted, compressed, largest_entry, 0, DEFAULT_SAFETY_RESERVE_BYTES, largest_entry);
+        let mode_c = plan_storage(
+            "download_then_extract",
+            free,
+            extracted,
+            compressed,
+            largest_entry,
+            0,
+            DEFAULT_SAFETY_RESERVE_BYTES,
+            largest_entry,
+        );
         assert!(!mode_c.fits, "Mode C must NOT fit on 105 GB free");
         assert!(mode_c.shortfall_bytes > 40 * gib);
     }
