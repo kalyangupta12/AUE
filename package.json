@@ -1,0 +1,17 @@
+{
+  "name": "aue-monorepo",
+  "private": true,
+  "version": "0.1.0-alpha.0",
+  "description": "AUE (Airborne Unpacking Engine) monorepo — Unpack before it lands.",
+  "license": "MIT OR Apache-2.0",
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm -r --if-present build"
+  }
+}

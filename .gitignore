@@ -1,0 +1,31 @@
+# Rust
+/target
+**/*.rs.bk
+
+# Node / Web / Tauri
+node_modules/
+dist/
+build/
+.next/
+.astro/
+*.tsbuildinfo
+apps/desktop/src-tauri/target/
+
+# Local runtime state & secrets
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.aue.lock
+*.log
+
+# Test artifacts (generated on demand — never commit huge blobs)
+tests/fixtures/generated/
+tmp/
+.hallmark/
+
+# OS
+.DS_Store
+Thumbs.db
