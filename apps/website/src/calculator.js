@@ -87,12 +87,12 @@ async function fetchPublicStats() {
   const relEl = document.getElementById("stat-downloads");
   const verEl = document.getElementById("stat-version");
   try {
-    const repoRes = await fetch("https://api.github.com/repos/kalyangupta12/AUE");
+    const repoRes = await fetch("https://api.github.com/repos/kalyangupta12/Airborne-Unpacking-Engine");
     if (repoRes.ok) {
       const repo = await repoRes.json();
       starsEl.textContent = String(repo.stargazers_count ?? 0);
     }
-    const relRes = await fetch("https://api.github.com/repos/kalyangupta12/AUE/releases");
+    const relRes = await fetch("https://api.github.com/repos/kalyangupta12/Airborne-Unpacking-Engine/releases");
     if (relRes.ok) {
       const releases = await relRes.json();
       if (Array.isArray(releases) && releases.length > 0) {

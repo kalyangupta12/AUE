@@ -19,7 +19,7 @@ const VERSION = "0.1.0-alpha.0";
 const PINNED_ASSETS = {
   "win32-x64": {
     filename: "aue.exe",
-    url: `https://github.com/kalyangupta12/AUE/releases/download/v${VERSION}/aue-v${VERSION}-win32-x64.exe`,
+    url: `https://github.com/kalyangupta12/Airborne-Unpacking-Engine/releases/download/v${VERSION}/aue-v${VERSION}-win32-x64.exe`,
     sha256: "8e08d49a4ec5da2fd2bbe00ee928d143fb189ec95511f02f05bd198bb86fe200",
   },
 };
@@ -80,7 +80,7 @@ async function ensureBinary() {
       [
         `No pre-built AUE v${VERSION} binary is published for ${key} yet.`,
         "Build from source with Rust:",
-        "  git clone https://github.com/kalyangupta12/AUE.git && cd AUE && cargo build --release --bin aue",
+        "  git clone https://github.com/kalyangupta12/Airborne-Unpacking-Engine.git && cd Airborne-Unpacking-Engine && cargo build --release --bin aue",
         "Or set AUE_BINARY_PATH=/path/to/aue",
       ].join("\n")
     );

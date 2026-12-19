@@ -1,15 +1,15 @@
 {
-  "name": "@kalyangupta12/aue",
+  "name": "airborne-unpacking-engine",
   "version": "0.1.0-alpha.0",
   "description": "AUE (Airborne Unpacking Engine) CLI wrapper — Unpack before it lands. Extract remote ZIP/ZIP64 (Stored, Deflate, Zstandard 93) without storing the full archive.",
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kalyangupta12/AUE.git"
+    "url": "git+https://github.com/kalyangupta12/Airborne-Unpacking-Engine.git"
   },
-  "homepage": "https://github.com/kalyangupta12/AUE",
+  "homepage": "https://github.com/kalyangupta12/Airborne-Unpacking-Engine",
   "bugs": {
-    "url": "https://github.com/kalyangupta12/AUE/issues"
+    "url": "https://github.com/kalyangupta12/Airborne-Unpacking-Engine/issues"
   },
   "bin": {
     "aue": "bin/aue.mjs"

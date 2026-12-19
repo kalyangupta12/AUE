@@ -12,7 +12,7 @@ AUE is an open-source, local-first archive download and extraction manager. Usin
 - **Native Rust engine & CLI (`aue.exe`):** Compiles cleanly with **0 warnings** (`target/release/aue.exe`, `SHA256: 8E08D49A4EC5DA2FD2BBE00EE928D143FB189EC95511F02F05BD198BB86FE200`). Passed **17/17** unit/regression tests and live mock-server ZIP64/Stored/Deflate/ZSTD 93 E2E verification.
 - **Desktop app (`apps/desktop`):** Working React + TypeScript + Vite desktop shell connected to the real `aue.exe` binary through a local loopback bridge (`127.0.0.1:47821`).
 - **Website (`apps/website`):** Rebuilt Hallmark Console site with 3 custom illustrations, Download/GitHub/npm buttons, interactive GB/GiB calculator, live stats hook (private/pre-release fallback), and developer info (`sloplint`: `0 FAIL`).
-- **npm wrapper (`packages/npm-cli`):** `@kalyangupta12/aue` (verified available; `aue` and `aue-cli` are taken on npm). Ready to publish once repo visibility is public and GitHub Releases ships platform binaries.
+- **npm wrapper (`packages/npm-cli`):** `airborne-unpacking-engine` (installs the `aue` CLI command; `aue` and `aue-cli` are taken on npm; `@kalyangupta12/aue` was the initial alpha publish).
 
 See [docs/test-report.md](docs/test-report.md) for measured test evidence and open items (71 GiB scale test, native Tauri MSI/EXE packaging, Mode B/C, OS keyring wiring).
 
