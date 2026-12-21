@@ -16,6 +16,6 @@ npx airborne-unpacking-engine@alpha doctor
 ```
 
 ## Security & Platform Support
-- On first run on **Windows x64**, downloads the exact pinned release binary (`v0.1.0-alpha.0`) from [GitHub Releases](https://github.com/kalyangupta12/Airborne-Unpacking-Engine/releases/tag/v0.1.0-alpha.0) over HTTPS and verifies its SHA-256 digest (`8e08d49a4ec5da2fd2bbe00ee928d143fb189ec95511f02f05bd198bb86fe200`) before executing.
+- On first run on **Windows x64**, downloads the exact pinned release binary (`v0.1.0-alpha.1`) from [GitHub Releases](https://github.com/kalyangupta12/Airborne-Unpacking-Engine/releases/tag/v0.1.0-alpha.1) over HTTPS and verifies its SHA-256 digest (`61c8a88dd93e1a79df3857954a78c12a615a72a1bb42d4bf37cede320a45e36f`) before executing.
 - Never runs arbitrary remote scripts, does not require Python, and never compiles Rust on install.
 - macOS and Linux pre-built binaries will be added in future releases after device testing. Set `AUE_BINARY_PATH` or build from source (`cargo build --release --bin aue`) on those platforms.

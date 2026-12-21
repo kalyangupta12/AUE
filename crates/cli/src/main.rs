@@ -33,7 +33,7 @@ struct Cli {
     allow_local: bool,
 
     #[command(subcommand)]
-    command: Commands,
+    command: Option<Commands>,
 }
 
 #[derive(Subcommand)]
@@ -169,8 +169,17 @@ async fn main() {
     let db_path = cli.db.unwrap_or_else(default_db_path);
     let is_tty = io::stdout().is_terminal();
 
+    let Some(command) = cli.command else {
+        if let Err(msg) = run_interactive(&db_path, cli.allow_local).await {
+            eprintln!("error: {msg}");
+            pause_before_exit();
+            std::process::exit(1);
+        }
+        return;
+    };
+
     let exit_code = match run(
-        cli.command,
+        command,
         &db_path,
         cli.allow_local,
         cli.json,
@@ -190,6 +199,142 @@ async fn main() {
         }
     };
     std::process::exit(exit_code);
+}
+
+fn prompt_line(label: &str) -> String {
+    print!("{label}");
+    let _ = io::stdout().flush();
+    let mut line = String::new();
+    let _ = io::stdin().read_line(&mut line);
+    line.trim().to_string()
+}
+
+fn pause_before_exit() {
+    let _ = prompt_line("\nPress Enter to close...");
+}
+
+async fn run_interactive(db_path: &Path, default_allow_local: bool) -> Result<(), String> {
+    println!("=============================================================");
+    println!(
+        "  AUE v{} — Airborne Unpacking Engine",
+        env!("CARGO_PKG_VERSION")
+    );
+    println!("  Unpack before it lands. (CLI & Interactive Console)");
+    println!("=============================================================");
+    println!("Note: This executable is a command-line tool (no GUI window).");
+    println!("Supported codecs: Stored (0), Deflate (8), Zstandard (93).");
+    if let Ok(free) = available_space_bytes(Path::new(".")) {
+        println!(
+            "Free space here:  {} ({})",
+            fmt_bytes_iec(free),
+            fmt_bytes_si(free)
+        );
+    }
+    println!("State database:   {}", db_path.display());
+    println!();
+
+    loop {
+        println!("Choose an action:");
+        println!("  [1] Check system (doctor)");
+        println!("  [2] Inspect a remote ZIP/ZIP64 URL");
+        println!("  [3] Extract a remote ZIP/ZIP64 URL to a folder");
+        println!("  [4] List saved jobs");
+        println!("  [5] Show CLI help / examples");
+        println!("  [0] Exit");
+
+        let choice = prompt_line("> ");
+        println!();
+
+        match choice.as_str() {
+            "1" => {
+                if let Err(e) = run(
+                    Commands::Doctor { path: None },
+                    db_path,
+                    default_allow_local,
+                    false,
+                    false,
+                    true,
+                )
+                .await
+                {
+                    eprintln!("error: {e}");
+                }
+            }
+            "2" => {
+                let url = prompt_line("Remote ZIP URL: ");
+                if url.is_empty() {
+                    println!("Canceled (empty URL).");
+                } else if let Err(e) = run(
+                    Commands::Inspect { url, output: None },
+                    db_path,
+                    default_allow_local,
+                    false,
+                    false,
+                    true,
+                )
+                .await
+                {
+                    eprintln!("error: {e}");
+                }
+            }
+            "3" => {
+                let url = prompt_line("Remote ZIP URL: ");
+                let out_str = prompt_line("Output folder (e.g. .\\unpacked): ");
+                if url.is_empty() || out_str.is_empty() {
+                    println!("Canceled (URL and output folder required).");
+                } else if let Err(e) = run(
+                    Commands::Extract {
+                        url,
+                        output: PathBuf::from(out_str),
+                        job_id: None,
+                        max_retries: 3,
+                    },
+                    db_path,
+                    default_allow_local,
+                    false,
+                    false,
+                    true,
+                )
+                .await
+                {
+                    eprintln!("error: {e}");
+                }
+            }
+            "4" => {
+                if let Err(e) = run(
+                    Commands::List,
+                    db_path,
+                    default_allow_local,
+                    false,
+                    false,
+                    true,
+                )
+                .await
+                {
+                    eprintln!("error: {e}");
+                }
+            }
+            "5" => {
+                println!("Examples (run from PowerShell or Terminal):");
+                println!("  aue.exe doctor");
+                println!("  aue.exe inspect \"https://example.com/archive.zip\" --output .\\out");
+                println!("  aue.exe extract \"https://example.com/archive.zip\" --output .\\out");
+                println!("  aue.exe --help");
+            }
+            "0" | "q" | "Q" | "exit" => break,
+            _ => {
+                if !io::stdin().is_terminal() {
+                    break;
+                }
+                println!("Please enter 1, 2, 3, 4, 5, or 0.");
+            }
+        }
+        println!();
+        if !io::stdin().is_terminal() {
+            break;
+        }
+    }
+    Ok(())
 }
 
 async fn run(

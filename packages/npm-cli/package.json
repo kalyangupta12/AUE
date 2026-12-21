@@ -1,6 +1,6 @@
 {
   "name": "airborne-unpacking-engine",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "description": "AUE (Airborne Unpacking Engine) CLI wrapper — Unpack before it lands. Extract remote ZIP/ZIP64 (Stored, Deflate, Zstandard 93) without storing the full archive.",
   "license": "MIT OR Apache-2.0",
   "repository": {

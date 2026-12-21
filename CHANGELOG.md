@@ -4,6 +4,12 @@ All notable changes to AUE are documented here. Format follows Keep a Changelog;
 
 ## [Unreleased]
 
+### Fixed (v0.1.0-alpha.1 — 2026-12-21)
+- Added interactive console launcher menu when `aue.exe` is run with no arguments (fixes double-clicking appearing to do nothing).
+- Embedded Windows PE `VERSIONINFO` metadata (`ProductName`, `CompanyName`, `FileDescription`, `FileVersion`, `LegalCopyright`) via `crates/cli/build.rs` and `aue.rc` (zero linker warnings).
+- Added `.github/workflows/release.yml` with `SHA256SUMS` and `actions/attest-build-provenance@v2`.
+- Added `docs/windows-verification.md` explaining unsigned SmartScreen warnings (verified `found no threats` via Microsoft Defender scan) and safe SHA-256 verification without disabling Defender.
+
 ### Added (Desktop App, Website Illustrations, Release Binary & npm Wrapper — 2026-12-19)
 - Rebuilt `apps/website` with 3 custom Swiss editorial illustrations matching Hallmark Console palette (`hero-air-unzip.jpg`, `disk-space-comparison.jpg`, `range-extraction.jpg`), tighter copy, Download/GitHub/npm buttons, live GitHub stats hook, GB/GiB interactive storage calculator, and Kalyan Gupta / DLP developer section (`sloplint`: `0 FAIL, 2 WARN`).
 - Built `apps/desktop` (React + TypeScript + Vite) + loopback native engine bridge (`apps/desktop/server/bridge.mjs`) wired directly to `target/release/aue.exe` with Downloads/Queue/History/Settings/Help views, New Download preflight modal, Replace Expired URL modal, and light/dark themes.

@@ -15,12 +15,12 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pkgRoot = path.resolve(__dirname, "..");
 
-const VERSION = "0.1.0-alpha.0";
+const VERSION = "0.1.0-alpha.1";
 const PINNED_ASSETS = {
   "win32-x64": {
     filename: "aue.exe",
     url: `https://github.com/kalyangupta12/Airborne-Unpacking-Engine/releases/download/v${VERSION}/aue-v${VERSION}-win32-x64.exe`,
-    sha256: "8e08d49a4ec5da2fd2bbe00ee928d143fb189ec95511f02f05bd198bb86fe200",
+    sha256: "61c8a88dd93e1a79df3857954a78c12a615a72a1bb42d4bf37cede320a45e36f",
   },
 };
 

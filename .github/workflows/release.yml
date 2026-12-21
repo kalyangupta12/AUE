@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-windows:
+    name: Build Windows x64 CLI (MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run tests
+        run: cargo test --workspace
+      - name: Build release binary
+        run: cargo build --release --bin aue
+      - name: Package asset & SHA-256
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $name = "aue-$tag-win32-x64.exe"
+          Copy-Item "target/release/aue.exe" $name
+          $hash = (Get-FileHash $name -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name" | Set-Content -Encoding ascii "SHA256SUMS-win32-x64.txt"
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "aue-*-win32-x64.exe"
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            aue-*-win32-x64.exe
+            SHA256SUMS-win32-x64.txt

@@ -79,7 +79,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "aue-archive"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "aue-security",
  "crc32fast",
@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "aue-cli"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "aue-archive",
  "aue-core",
@@ -107,7 +107,7 @@ dependencies = [
 
 [[package]]
 name = "aue-core"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "aue-archive",
  "aue-network",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "aue-network"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "aue-security",
  "bytes",
@@ -141,7 +141,7 @@ dependencies = [
 
 [[package]]
 name = "aue-security"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "thiserror",
  "unicode-normalization",
@@ -150,7 +150,7 @@ dependencies = [
 
 [[package]]
 name = "aue-storage"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "aue-security",
  "crc32fast",
