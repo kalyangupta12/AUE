@@ -4,6 +4,12 @@ All notable changes to AUE are documented here. Format follows Keep a Changelog;
 
 ## [Unreleased]
 
+### Added (v0.2.0-alpha.0 — 2026-12-21)
+- Built real native Windows GUI Desktop app (`apps/desktop/src-tauri`, **Tauri v2**, `windows_subsystem = "windows"`, **40.5 MB** RSS idle, no console flash, no Node bridge needed).
+- Wired React Hallmark Console UI directly to in-process native Rust engine commands (`aue_doctor`, `aue_list_jobs`, `aue_inspect`, `aue_start_extract`, `aue_cancel_job`) with live SQLite persistence and telemetry events.
+- Packaged portable `AUE-Desktop-v0.2.0-alpha.0-win32-x64.zip` (`9.45 MB`, `AUE-Desktop.exe` + `WebView2Loader.dll`); Microsoft Defender scan confirmed `found no threats`.
+- Generated minimal app icons (`icon.png`, `icon.ico`) and verified clean launch (`MainWindowTitle='AUE — Airborne Unpacking Engine'`, `Responding=True`).
+
 ### Fixed (v0.1.0-alpha.1 — 2026-12-21)
 - Added interactive console launcher menu when `aue.exe` is run with no arguments (fixes double-clicking appearing to do nothing).
 - Embedded Windows PE `VERSIONINFO` metadata (`ProductName`, `CompanyName`, `FileDescription`, `FileVersion`, `LegalCopyright`) via `crates/cli/build.rs` and `aue.rc` (zero linker warnings).

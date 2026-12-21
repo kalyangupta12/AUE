@@ -43,6 +43,7 @@ interface DoctorInfo {
   free_gib: number;
   free_gb: number;
   binaryPath?: string;
+  mode?: string;
 }
 
 interface InspectPayload {
@@ -64,6 +65,15 @@ interface InspectPayload {
   };
 }
 
+interface TauriInternals {
+  invoke: <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
+}
+
+function getTauri(): TauriInternals | null {
+  const w = window as unknown as { __TAURI_INTERNALS__?: TauriInternals };
+  return w.__TAURI_INTERNALS__ ?? null;
+}
+
 function fmtBytes(n: number | null | undefined): string {
   if (n === null || n === undefined) return "0 B";
   const gib = 1024 ** 3;
@@ -82,6 +92,7 @@ function stateChipClass(state: string): string {
 }
 
 export default function App() {
+  const isTauri = Boolean(getTauri());
   const [view, setView] = useState<View>("downloads");
   const [mode, setMode] = useState<"dark" | "light">(
     () => (document.documentElement.dataset.mode === "light" ? "light" : "dark")
@@ -93,8 +104,8 @@ export default function App() {
   const [showNew, setShowNew] = useState(false);
 
   const [newUrl, setNewUrl] = useState("");
-  const [newOutput, setNewOutput] = useState("e:\\AUE\\downloads");
-  const [allowLocal, setAllowLocal] = useState(true);
+  const [newOutput, setNewOutput] = useState("C:\\AUE-Downloads");
+  const [allowLocal, setAllowLocal] = useState(false);
   const [inspectRes, setInspectRes] = useState<InspectPayload | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -111,13 +122,29 @@ export default function App() {
   };
 
   const refresh = useCallback(async () => {
+    const tauri = getTauri();
+    if (tauri) {
+      try {
+        const [d, j] = await Promise.all([
+          tauri.invoke<DoctorInfo>("aue_doctor", { path: newOutput || null }),
+          tauri.invoke<JobRecord[]>("aue_list_jobs"),
+        ]);
+        setDoctor(d);
+        setJobs(Array.isArray(j) ? j : []);
+        setBridgeError(null);
+      } catch (err) {
+        setBridgeError(String(err));
+      }
+      return;
+    }
+
     try {
       const [dRes, jRes] = await Promise.all([
         fetch("/api/doctor"),
         fetch("/api/jobs"),
       ]);
       if (!dRes.ok || !jRes.ok) {
-        setBridgeError("Local AUE engine bridge is offline. Run `pnpm --filter @aue/desktop start:bridge`.");
+        setBridgeError("Local AUE engine bridge is offline. Launch AUE Desktop EXE or run `node apps/desktop/server/bridge.mjs`.");
         return;
       }
       const d = await dRes.json();
@@ -127,9 +154,9 @@ export default function App() {
       setLive(j.live || {});
       setBridgeError(null);
     } catch {
-      setBridgeError("Local AUE engine bridge is offline. Run `pnpm --filter @aue/desktop start:bridge`.");
+      setBridgeError("Local AUE engine bridge is offline. Launch AUE Desktop EXE or run `node apps/desktop/server/bridge.mjs`.");
     }
-  }, []);
+  }, [newOutput]);
 
   useEffect(() => {
     refresh();
@@ -140,16 +167,25 @@ export default function App() {
   const handleAnalyze = async () => {
     setInspecting(true);
     setInspectRes(null);
+    const tauri = getTauri();
     try {
-      const res = await fetch("/api/inspect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: newUrl, output: newOutput, allowLocal }),
-      });
-      const data = await res.json();
-      setInspectRes(data);
-    } catch {
-      setInspectRes({ ok: false, error: "Could not reach local AUE bridge." });
+      if (tauri) {
+        const data = await tauri.invoke<InspectPayload>("aue_inspect", {
+          url: newUrl.trim(),
+          output: newOutput.trim() || null,
+          allowLocal,
+        });
+        setInspectRes(data);
+      } else {
+        const res = await fetch("/api/inspect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: newUrl, output: newOutput, allowLocal }),
+        });
+        setInspectRes(await res.json());
+      }
+    } catch (err) {
+      setInspectRes({ ok: false, error: err instanceof Error ? err.message : String(err) });
     } finally {
       setInspecting(false);
     }
@@ -157,18 +193,34 @@ export default function App() {
 
   const handleStart = async () => {
     setStarting(true);
+    const tauri = getTauri();
     try {
-      const res = await fetch("/api/extract", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: newUrl, output: newOutput, allowLocal }),
-      });
-      if (res.ok) {
+      if (tauri) {
+        await tauri.invoke<string>("aue_start_extract", {
+          url: newUrl.trim(),
+          output: newOutput.trim(),
+          allowLocal,
+          jobId: null,
+        });
         setShowNew(false);
         setInspectRes(null);
         setNewUrl("");
         refresh();
+      } else {
+        const res = await fetch("/api/extract", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: newUrl, output: newOutput, allowLocal }),
+        });
+        if (res.ok) {
+          setShowNew(false);
+          setInspectRes(null);
+          setNewUrl("");
+          refresh();
+        }
       }
+    } catch (err) {
+      setInspectRes({ ok: false, error: err instanceof Error ? err.message : String(err) });
     } finally {
       setStarting(false);
     }
@@ -177,24 +229,42 @@ export default function App() {
   const handleReplaceUrl = async () => {
     if (!replaceTarget) return;
     setReplaceMsg("Validating replacement URL manifest fingerprint...");
-    const res = await fetch("/api/replace-url", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        jobId: replaceTarget.id,
-        url: replaceUrlVal,
-        output: replaceTarget.destination_dir,
-        allowLocal,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setReplaceTarget(null);
-      setReplaceUrlVal("");
-      setReplaceMsg(null);
-      refresh();
-    } else {
-      setReplaceMsg(data.error || "Replacement URL failed validation.");
+    const tauri = getTauri();
+    try {
+      if (tauri) {
+        await tauri.invoke<string>("aue_start_extract", {
+          jobId: replaceTarget.id,
+          url: replaceUrlVal.trim(),
+          output: replaceTarget.destination_dir,
+          allowLocal,
+        });
+        setReplaceTarget(null);
+        setReplaceUrlVal("");
+        setReplaceMsg(null);
+        refresh();
+      } else {
+        const res = await fetch("/api/replace-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jobId: replaceTarget.id,
+            url: replaceUrlVal,
+            output: replaceTarget.destination_dir,
+            allowLocal,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          setReplaceTarget(null);
+          setReplaceUrlVal("");
+          setReplaceMsg(null);
+          refresh();
+        } else {
+          setReplaceMsg(data.error || "Replacement URL failed validation.");
+        }
+      }
+    } catch (err) {
+      setReplaceMsg(err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -227,7 +297,7 @@ export default function App() {
 
         <div className="sb-footer">
           <span className="measured">{doctor ? `v${doctor.version}` : "Offline"}</span>
-          <span>{doctor ? `${doctor.free_gib.toFixed(1)} GiB free` : "Start bridge to connect"}</span>
+          <span>{doctor ? `${doctor.free_gib.toFixed(1)} GiB free` : "Connecting..."}</span>
         </div>
       </aside>
 
@@ -265,7 +335,7 @@ export default function App() {
               <div className="stats-row">
                 <div>
                   <div className="lbl">Engine</div>
-                  <div className="val">{doctor ? "Connected (local)" : "Disconnected"}</div>
+                  <div className="val">{doctor ? (isTauri ? "Native (Tauri v2)" : "Connected (local)") : "Disconnected"}</div>
                 </div>
                 <div>
                   <div className="lbl">Free Space</div>
@@ -345,16 +415,18 @@ export default function App() {
                 SQLite DB: {doctor?.db_path || "Not connected"}
               </div>
               <div className="measured" style={{ color: "var(--color-muted)" }}>
-                Native Binary: {doctor?.binaryPath || "Not connected"}
+                Runtime Mode: {isTauri ? "Native Windows Tauri v2 (in-process Rust engine)" : (doctor?.binaryPath || "Not connected")}
               </div>
             </div>
           )}
 
           {view === "help" && (
             <div className="panel" style={{ display: "grid", gap: "0.65rem" }}>
-              <h2 style={{ margin: 0, fontSize: "1.05rem" }}>How AUE Desktop connects to the Rust engine</h2>
+              <h2 style={{ margin: 0, fontSize: "1.05rem" }}>About AUE Desktop</h2>
               <p style={{ margin: 0, color: "var(--color-muted)" }}>
-                This UI talks strictly to the local loopback bridge (`127.0.0.1:47821`), which spawns the compiled native `aue.exe` binary and streams real JSON telemetry from SQLite. Nothing is simulated, and no archive links leave your machine.
+                {isTauri
+                  ? "Running the native AUE Rust engine directly inside this desktop window (no console, no external server). Archive links stay strictly on your machine."
+                  : "Connected to the local loopback bridge (`127.0.0.1:47821`), which spawns the compiled native `aue.exe` binary and streams real JSON telemetry from SQLite."}
               </p>
               <p className="measured" style={{ margin: 0, color: "var(--color-ink-2)" }}>
                 Codecs verified: Stored (0), Deflate (8), Zstandard (93)
